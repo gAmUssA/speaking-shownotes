@@ -3,6 +3,24 @@
 require 'minitest/autorun'
 require 'capybara/minitest'
 require 'selenium-webdriver'
+require 'capybara/selenium/driver'
+require 'capybara/selenium/driver_specializations/chrome_driver'
+
+# Chrome 158 rejects Storage.clearDataForOrigin with origin '*', which Capybara 3.40
+# sends from ChromeDriver#reset! on every Capybara.reset_sessions!. Clear cookies
+# through WebDriver instead so teardown keeps working on current Chrome.
+module ChromeResetCompat
+  private
+
+  def execute_cdp(cmd, params = {})
+    if cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+      browser.manage.delete_all_cookies
+      return
+    end
+    super
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetCompat)
 
 # End-to-end tests for User Workflows
 # Maps to Gherkin: "QR code verification workflow during presentation" + "Post-talk resource access workflow"
